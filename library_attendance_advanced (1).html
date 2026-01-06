@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سامانه تردد کتابخانه</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#f2f4f8;display:flex;flex-direction:column;min-height:100vh}
+.page{display:none;padding:16px;flex:1;box-sizing:border-box}
+.page.active{display:block}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.1);box-sizing:border-box;text-align:center}
+input,button,select{width:100%;padding:12px;margin-top:10px;font-size:16px;box-sizing:border-box}
+button{background:#1976d2;color:#fff;border:none;border-radius:10px;cursor:pointer}
+.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#1976d2;border-top:1px solid #ddd;z-index:100}
+.nav button{flex:1;border:none;background:none;padding:10px;color:#fff;font-size:14px;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.nav button i{font-size:18px;margin-bottom:2px}
+.log{background:#eef;padding:8px;border-radius:6px;margin-top:6px;text-align:right}
+.logo{width:150px;margin:0 auto 16px auto;display:block}
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<!-- صفحه ورود -->
+<div id="loginPage" class="page active">
+ <div class="card" style="margin-top:60px">
+  <img src="https://uploadkon.ir/uploads/29c006_26IMG-%DB%B2%DB%B0%DB%B2%DB%B6%DB%B0%DB%B1%DB%B0%DB%B5-%DB%B0%DB%B1%DB%B0%DB%B7%DB%B3%DB%B9.png" class="logo" alt="نسل آفتاب">
+  <h3>ورود با ID</h3>
+  <input id="loginId" placeholder="ID">
+  <button onclick="loginUser()">ورود</button>
+ </div>
+</div>
+
+<!-- صفحه اصلی -->
+<div id="home" class="page">
+ <div class="card">
+  <img src="https://uploadkon.ir/uploads/29c006_26IMG-%DB%B2%DB%B0%DB%B2%DB%B6%DB%B0%DB%B1%DB%B0%DB%B5-%DB%B0%DB%B1%DB%B0%DB%B7%DB%B3%DB%B9.png" class="logo" alt="نسل آفتاب">
+  <h3>صفحه اصلی</h3>
+  <div id="homeContent"></div>
+ </div>
+</div>
+
+<div id="addStudent" class="page">
+ <div class="card">
+  <h3>افزودن دانش‌آموز</h3>
+  <input id="stuName" placeholder="نام و نام خانوادگی">
+  <input id="stuID" placeholder="ID">
+  <input id="stuPhone" placeholder="شماره تلفن">
+  <select id="stuClass">
+   <option value="105">105</option>
+   <option value="106">106</option>
+   <option value="107">107</option>
+   <option value="115">115</option>
+   <option value="116">116</option>
+   <option value="117">117</option>
+  </select>
+  <button onclick="addStudent()">افزودن</button>
+ </div>
+</div>
+
+<div id="addCaretaker" class="page">
+ <div class="card">
+  <h3>افزودن مراقب</h3>
+  <input id="careName" placeholder="نام و نام خانوادگی">
+  <input id="careID" placeholder="ID">
+  <input id="carePhone" placeholder="شماره تلفن">
+  <button onclick="addCaretaker()">افزودن</button>
+ </div>
+</div>
+
+<div id="register" class="page">
+ <div class="card">
+  <h3>ثبت تردد</h3>
+  <select id="stuSel"></select>
+  <button onclick="saveLog('ورود')">ورود</button>
+  <button onclick="saveLog('خروج')">خروج</button>
+ </div>
+</div>
+
+<div id="logsView" class="page">
+ <div class="card">
+  <h3>گزارش تردد</h3>
+  <div id="logsContent"></div>
+ </div>
+</div>
+
+<div class="nav" id="nav" style="display:none">
+ <button onclick="showPage('home')"><i class="fas fa-home"></i>خانه</button>
+ <button onclick="showPage('register')"><i class="fas fa-right-left"></i>تردد</button>
+ <button onclick="showPage('addStudent')"><i class="fas fa-user-plus"></i>دانش‌آموز</button>
+ <button onclick="showPage('addCaretaker')"><i class="fas fa-user-tie"></i>مراقب</button>
+ <button onclick="showLogs()"><i class="fas fa-eye"></i>گزارش</button>
+</div>
+
+<script>
+function getDB(){
+ return JSON.parse(localStorage.getItem('db')) || {
+  users:[
+   {id:'h4fy6587df1',name:'علی عسکرپور',role:'caretaker',admin:true},
+   {id:'rvw3573sd12k24',name:'مجتبی اکبری',role:'caretaker',admin:true}
+  ],
+  logs:[]
+ };
+}
+function saveDB(db){localStorage.setItem('db',JSON.stringify(db));}
+let currentUser=null;
+
+function loginUser(){
+ const id=document.getElementById('loginId').value.trim();
+ const db=getDB();
+ const user=db.users.find(u=>u.id===id);
+ if(!user){alert('ID نامعتبر');return;}
+ currentUser=user;
+ document.getElementById('loginPage').classList.remove('active');
+ showPage('home');
+ document.getElementById('nav').style.display='flex';
+ renderHome();
+ renderStudentSelect();
+ if(currentUser.role==='student'){
+  setInterval(renderHome,2000);
+ }
+}
+
+function renderHome(){
+ const box=document.getElementById('homeContent');
+ box.innerHTML='';
+ const db=getDB();
+ if(currentUser.role==='student'){
+  const logs=db.logs.filter(l=>l.studentId===currentUser.id);
+  if(logs.length===0){box.innerHTML='هنوز ترددی ثبت نشده';}
+  logs.forEach(l=>{
+   box.innerHTML+=`<div class="log">${l.type} | ${l.time}</div>`;
+  });
+ }else{
+  box.innerHTML='از منوی پایین استفاده کنید';
+ }
+}
+
+function renderStudentSelect(){
+ const db=getDB();
+ const sel=document.getElementById('stuSel');
+ sel.innerHTML='';
+ db.users.filter(u=>u.role==='student').forEach(s=>{
+  const o=document.createElement('option');
+  o.value=s.id;
+  o.textContent=s.name+' - '+s.id;
+  sel.appendChild(o);
+ });
+}
+
+function saveLog(type){
+ const sid=document.getElementById('stuSel').value;
+ const db=getDB();
+ db.logs.push({studentId:sid,type,time:new Date().toLocaleString()});
+ saveDB(db);
+ alert('ثبت شد');
+ renderHome();
+ showPage('home');
+}
+
+function addStudent(){
+ const name=stuName.value.trim();
+ const id=stuID.value.trim();
+ const phone=stuPhone.value.trim();
+ const cls=stuClass.value;
+ if(!name||!id||!phone){alert('همه فیلدها الزامی است');return;}
+ const db=getDB();
+ db.users.push({id,name,phone,role:'student',class:cls});
+ saveDB(db);
+ alert('دانش‌آموز اضافه شد');
+ renderStudentSelect();
+}
+
+function addCaretaker(){
+ if(!currentUser.admin){alert('دسترسی ندارید');return;}
+ const name=careName.value.trim();
+ const id=careID.value.trim();
+ const phone=carePhone.value.trim();
+ if(!name||!id||!phone){alert('همه فیلدها الزامی است');return;}
+ const db=getDB();
+ db.users.push({id,name,phone,role:'caretaker'});
+ saveDB(db);
+ alert('مراقب اضافه شد');
+}
+
+function showPage(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+}
+
+function showLogs(){
+ const db=getDB();
+ const box=document.getElementById('logsContent');
+ box.innerHTML='';
+ db.logs.forEach(l=>{
+  const s=db.users.find(u=>u.id===l.studentId);
+  if(s){box.innerHTML+=`<div class="log">${l.type} | ${l.time} | ${s.name} | کلاس ${s.class||'-'}</div>`;}
+ });
+ showPage('logsView');
+}
+</script>
+
+</body>
+</html>
